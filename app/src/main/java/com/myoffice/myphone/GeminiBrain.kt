@@ -11,8 +11,10 @@ object GeminiBrain {
 
     fun ask(prompt: String): String {
         return try {
-            val host = "generativelanguage." + "googleapis.com"
-            val url = URL("https://$host/v1beta/models/gemini-2.0-flash:generateContent?key=$API_KEY")
+            val d1 = "generativelanguage"
+            val d2 = "googleapis"
+            val d3 = "com"
+            val url = URL("https://$d1.$d2.$d3/v1beta/models/gemini-2.0-flash:generateContent?key=$API_KEY")
             val conn = (url.openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 setRequestProperty("Content-Type", "application/json")

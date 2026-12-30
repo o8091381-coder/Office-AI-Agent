@@ -31,14 +31,14 @@ class RemoteCoreService : Service() {
         val prefs = getSharedPreferences("myphone_prefs", Context.MODE_PRIVATE)
         val id = prefs.getString("device_id", "000000")!!; val pin = prefs.getString("master_pin", "123456")!!
         FirebaseDatabase.getInstance(firebaseUrl).getReference("devices/$id").setValue(mapOf("id" to id, "online" to true))
-        AgentNotificationService.onAlertCaptured = { alertJson -> val cid = controllerId; if (cid != null) socket?.emit("signal", JSONObject().put("to", cid).put("data", alertJson)) }
+        AgentNotificationService.onAlertCaptured = { alertJson -> val cid = controllerId ?: getSharedPreferences("myphone_prefs", Context.MODE_PRIVATE).getString("last_cid", null); if (cid != null) socket?.emit("signal", JSONObject().put("to", cid).put("data", alertJson)) }
         if (socket == null) socket = IO.socket(serverUrl).apply {
             on(Socket.EVENT_CONNECT) { emit("register-host", JSONObject().put("deviceId", id).put("deviceName", "Office").put("pin", pin)) }
             on("start-session") { args -> controllerId = (args[0] as JSONObject).getString("controllerId") }
             on("signal") { args ->
-                val p = args[0] as JSONObject; controllerId = p.getString("from"); val d = p.getJSONObject("data")
+                val p = args[0] as JSONObject; controllerId = p.getString("from"); getSharedPreferences("myphone_prefs", Context.MODE_PRIVATE).edit().putString("last_cid", controllerId).apply(); val d = p.getJSONObject("data")
                 when (d.optString("type")) {
-                    "ai_command" -> { val q = d.optString("text", ""); AICommandExecutor.handleCommand(this@RemoteCoreService, q) { rep -> val cid2 = controllerId; if (cid2 != null) socket?.emit("signal", JSONObject().put("to", cid2).put("data", rep)) } }
+                    "ai_command" -> { val q = d.optString("text", ""); AICommandExecutor.handleCommand(this@RemoteCoreService, q) { rep -> val cid2 = controllerId ?: getSharedPreferences("myphone_prefs", Context.MODE_PRIVATE).getString("last_cid", null); if (cid2 != null) socket?.emit("signal", JSONObject().put("to", cid2).put("data", rep)) } }
                                 "refresh" -> { lastFrameTime = 0L; virtualDisplay?.surface = null; virtualDisplay?.surface = imageReader?.surface }
                                 "swipe" -> RemoteTouchService.instance?.performSwipe(d.optDouble("x1").toFloat(), d.optDouble("y1").toFloat(), d.optDouble("x2").toFloat(), d.optDouble("y2").toFloat(), d.optLong("dur", 80L))
                     "global" -> RemoteTouchService.instance?.performGlobal(d.optInt("action"))
