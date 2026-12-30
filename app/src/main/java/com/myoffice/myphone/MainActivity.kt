@@ -3,7 +3,6 @@ import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 
 import android.app.Activity
-import android.app.admin.DevicePolicyManager
 import android.content.*
 import android.media.projection.MediaProjectionManager
 import android.net.Uri

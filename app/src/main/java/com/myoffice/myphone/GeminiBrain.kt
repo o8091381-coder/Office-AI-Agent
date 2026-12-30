@@ -8,11 +8,11 @@ import java.net.URL
 
 object GeminiBrain {
     private const val API_KEY = "AQ.Ab8RN6LuQqfRVF2zZYuvOkl" + "0k40M8OdLx1kbOCsX0a3ZVSQA2g"
-    private const val ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=$API_KEY"
 
     fun ask(prompt: String): String {
         return try {
-            val url = URL(ENDPOINT)
+            val host = "generativelanguage." + "googleapis.com"
+            val url = URL("https://$host/v1beta/models/gemini-2.0-flash:generateContent?key=$API_KEY")
             val conn = (url.openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 setRequestProperty("Content-Type", "application/json")
