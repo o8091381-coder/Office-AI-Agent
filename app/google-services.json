@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "229478982230",
+    "project_id": "myofficeremote-5e670",
+    "storage_bucket": "myofficeremote-5e670.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:229478982230:android:a20125013d605b650cd1f7",
+        "android_client_info": {
+          "package_name": "com.myoffice.myphone"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAXAtFlcqz_VvTDLNo_aeenngqTdjkUWXs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
