@@ -10,52 +10,57 @@ object AICommandExecutor {
             val cmd = commandText.trim()
             val lower = cmd.lowercase()
 
-            // Direct App Launch Commands
-            val targetPkg = when {
-                lower.contains("whatsapp") -> "com.whatsapp"
-                lower.contains("phonepe") -> "com.phonepe.app"
-                lower.contains("gpay") || lower.contains("google pay") -> "com.google.android.apps.nbu.paisa.user"
-                lower.contains("paytm") -> "net.one97.paytm"
-                lower.contains("chrome") || lower.contains("browser") -> "com.android.chrome"
-                lower.contains("setting") -> "com.android.settings"
-                else -> null
-            }
+            // 1. Direct App Launch Commands
+            val appMap = listOf(
+                Triple("whatsapp", "com.whatsapp", "WhatsApp"),
+                Triple("business", "com.whatsapp.w4b", "WhatsApp Business"),
+                Triple("phonepe", "com.phonepe.app", "PhonePe"),
+                Triple("gpay", "com.google.android.apps.nbu.paisa.user", "GPay"),
+                Triple("google pay", "com.google.android.apps.nbu.paisa.user", "GPay"),
+                Triple("paytm", "net.one97.paytm", "Paytm"),
+                Triple("chrome", "com.android.chrome", "Chrome"),
+                Triple("youtube", "com.google.android.youtube", "YouTube"),
+                Triple("setting", "com.android.settings", "Settings")
+            )
 
-            if (targetPkg != null && (lower.contains("open") || lower.contains("khol") || lower.contains("chalu"))) {
-                val launch = context.packageManager.getLaunchIntentForPackage(targetPkg)
-                if (launch != null) {
-                    launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    context.startActivity(launch)
-                    replyCallback(JSONObject().apply {
-                        put("type", "ai_reply")
-                        put("text", "✅ Maine office phone par $targetPkg open kar diya hai.")
-                    })
-                    return@Thread
+            if (lower.contains("open") || lower.contains("khol") || lower.contains("chalu")) {
+                for ((key, pkg, label) in appMap) {
+                    if (lower.contains(key)) {
+                        val launch = context.packageManager.getLaunchIntentForPackage(pkg)
+                        if (launch != null) {
+                            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            context.startActivity(launch)
+                            replyCallback(JSONObject().put("type", "ai_reply").put("text", "✅ Maine office phone par $label open kar diya hai."))
+                            return@Thread
+                        }
+                    }
                 }
             }
 
-            // Ask Gemini AI using recent notifications, calls, and payment logs
+            // 2. Read Current Screen + Recent Logs for Gemini AI
+            val screenText = RemoteTouchService.instance?.readScreenText() ?: "Accessibility off hai"
             val logsSnapshot = synchronized(AgentNotificationService.recentLogs) {
                 if (AgentNotificationService.recentLogs.isEmpty()) "Abhi tak koi naya notification ya call record nahi hai."
                 else AgentNotificationService.recentLogs.joinToString("\n")
             }
 
             val prompt = """
-                Tum 'Office AI Agent' ho aur apne Boss (jo America mein hain) ke India office mobile ke assistant ho.
-                Neeche office phone ke latest notifications, WhatsApp messages, calls aur bank/UPI payment alerts ki list hai:
+                Tum 'Office AI Agent' ho aur apne Boss (America) ke India office phone ke assistant ho.
+                Abhi office phone ki screen par yeh likha hai:
+                ---
+                $screenText
+                ---
+                Office phone ke latest WhatsApp messages, calls aur bank/UPI alerts:
                 ---
                 $logsSnapshot
                 ---
-                Boss ka sawal ya command hai: "$cmd"
+                Boss ka command/sawal: "$cmd"
                 
-                Hinglish (English letters mein Hindi) mein chhota, clear aur exact jawab do (jaise kitna paisa aaya, kiska call/message aaya, ya balance kya dikh raha hai).
+                Hinglish mein chhota, clear aur exact jawab do.
             """.trimIndent()
 
             val aiAnswer = GeminiBrain.ask(prompt)
-            replyCallback(JSONObject().apply {
-                put("type", "ai_reply")
-                put("text", aiAnswer)
-            })
+            replyCallback(JSONObject().put("type", "ai_reply").put("text", aiAnswer))
         }.start()
     }
 }
