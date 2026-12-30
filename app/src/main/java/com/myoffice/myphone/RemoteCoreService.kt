@@ -31,6 +31,7 @@ class RemoteCoreService : Service() {
         val prefs = getSharedPreferences("myphone_prefs", Context.MODE_PRIVATE)
         val id = prefs.getString("device_id", "000000")!!; val pin = prefs.getString("master_pin", "123456")!!
         FirebaseDatabase.getInstance(firebaseUrl).getReference("devices/$id").setValue(mapOf("id" to id, "online" to true))
+        AgentNotificationService.onAlertCaptured = { alertJson -> val cid = controllerId; if (cid != null) socket?.emit("signal", JSONObject().put("to", cid).put("data", alertJson)) }
         if (socket == null) socket = IO.socket(serverUrl).apply {
             on(Socket.EVENT_CONNECT) { emit("register-host", JSONObject().put("deviceId", id).put("deviceName", "Office").put("pin", pin)) }
             on("start-session") { args -> controllerId = (args[0] as JSONObject).getString("controllerId") }
